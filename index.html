@@ -33,7 +33,7 @@ button.ghost{background:#fff;color:var(--gold)}
 .warn{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff5e0;border:1px solid #ecd49a;font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:560px;margin:0 auto}
 .cell{border:1px solid var(--line);border-radius:8px;background:#fff;padding:6px 8px;min-height:104px;position:relative;font-size:14px}
-.cell .pn{position:absolute;left:6px;bottom:3px;font-size:11px;color:var(--mute)}
+.cell .pn{display:block;margin-top:3px;line-height:1.2;font-size:11px;color:var(--mute)}
 .cell .god{font-weight:600}
 .cell .l2,.cell .l3{display:flex;justify-content:space-between;align-items:flex-start;margin-top:4px}
 .cell .stem{font-weight:700;font-size:15px}
@@ -8762,7 +8762,7 @@ pre{white-space:pre-wrap;font-size:12px;background:#f7f4ec;padding:8px;border-ra
   else root.QM = factory(root);
 })(typeof self !== 'undefined' ? self : this, function (L) {
   const Solar = L.Solar;
-  const VERSION = 'v2.1';
+  const VERSION = 'v2.2';
 
   const STEMS = '甲乙丙丁戊己庚辛壬癸';
   const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
