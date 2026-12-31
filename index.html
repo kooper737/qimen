@@ -8762,7 +8762,7 @@ pre{white-space:pre-wrap;font-size:12px;background:#f7f4ec;padding:8px;border-ra
   else root.QM = factory(root);
 })(typeof self !== 'undefined' ? self : this, function (L) {
   const Solar = L.Solar;
-  const VERSION = 'v2.2';
+  const VERSION = 'v2.3';
 
   const STEMS = '甲乙丙丁戊己庚辛壬癸';
   const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
@@ -9404,7 +9404,7 @@ pre{white-space:pre-wrap;font-size:12px;background:#f7f4ec;padding:8px;border-ra
     const evText = res.type === '事业工作'
       ? '单位（开门，' + [SHORT[kai.p], kai.god, kai.star].concat(kai.kong ? ['空亡'] : [], r.fuyin ? ['伏吟'] : []).join('，') + '）'
       : '事（' + [ev.st, SHORT[e.p], e.god, e.star, e.door].concat(r.fuyin ? ['伏吟'] : []).join('，') + '）' + (r1 === '✓' ? '能成长' : r1 === '△' ? '要等条件' : '难成长');
-    const meText = '我（' + [me.st, SHORT[me.c.p], w].concat(hurt).join('，') + '）' + (r4 === '✓' ? '有力气' : '没力气') + (pressed ? '被压' : '');
+    const meText = '我（' + [me.st, SHORT[me.c.p], w].concat(hurt).join('，') + '）' + (r4 === '✓' ? '有力气' : '没力气') + (pressed ? (r4 === '✓' ? '，但被压' : '被压') : '');
     return { level, items: items.map((i) => mark(i[0]) + ' ' + i[1] + '：' + i[2]), evText, meText, still };
   }
   const BIZ = ['做项目生意', '求财', '事业工作', '通用'];
@@ -9692,18 +9692,28 @@ function chat(model, content) {
   });
 }
 /* 检查润色结果有没有改结论。level: 成/慢成/不成，没有三档时为 '' */
-function checkPolish(src, out, level) {
-  var first = out.split('\n')[0].replace(/[\s*#。.]/g, '').replace(':', '：');
-  if (level && first !== '结论：' + level) return false;
+var DATE = /\d{4}(?:[-\/年]\d{1,2}(?:[-\/月]\d{1,2}日?)?|年)|\d{1,2}月(?:\d{1,2}日)?/g;
+function nums(t) { return (t.match(/\d+/g) || []).map(Number); }
+/* 返回拒绝原因；通过返回 ''。日期按数字比，写法不同（2027-07-07 / 2027年7月7日）算同一天 */
+function polishWhy(src, out, level) {
+  var first = (out.trim().split('\n')[0] || '').replace(/[\s*#。.【】]/g, '').replace(':', '：');
+  if (level && first !== '结论：' + level) return '第一行不是"结论：' + level + '"（它写的是"' + first.slice(0, 20) + '"）';
   var re = /结论[是为]?[：:\s]*(慢成|不成|成(?![长功]))/g, m;
-  while ((m = re.exec(out))) if (m[1] !== level) return false;
-  if (['不成', '慢成', '办不成', '一定成', '必成', '能成功'].some(function (w) { return out.indexOf(w) >= 0 && src.indexOf(w) < 0; })) return false;
-  var dates = out.match(/\d{4}(?:[-\/年]\d{1,2}(?:[-\/月]\d{1,2}日?)?|年)|\d{1,2}月(?:\d{1,2}日)?/g) || [];
-  return dates.every(function (d) { return src.indexOf(d) >= 0; });
+  while ((m = re.exec(out))) if (m[1] !== level) return '它把结论写成了"' + m[1] + '"';
+  var w = ['不成', '慢成', '办不成', '一定成', '必成', '能成功'].filter(function (x) { return out.indexOf(x) >= 0 && src.indexOf(x) < 0; })[0];
+  if (w) return '它多写了原文没有的判断"' + w + '"';
+  var have = (src.match(DATE) || []).map(nums);
+  var bad = (out.match(DATE) || []).filter(function (d) {
+    var n = nums(d), full = n[0] > 1000;
+    return !have.some(function (h) { var t = full ? h : h[0] > 1000 ? h.slice(1) : h; return n.every(function (v, i) { return t[i] === v; }); });
+  })[0];
+  return bad ? '它写了原文没有的日期"' + bad + '"' : '';
 }
+function checkPolish(src, out, level) { return !polishWhy(src, out, level); }
 function polish(src, level) {
   return chat(cfg().text, [{ role: 'system', content: PROMPT }, { role: 'user', content: src }]).then(function (out) {
-    if (!checkPolish(src, out, level)) throw new Error('AI 改动被拒绝：它改了结论或日期。下面是程序原文。\n\n' + src);
+    var why = polishWhy(src, out, level);
+    if (why) throw new Error('AI 改动被拒绝。原因：' + why + '。下面是程序原文。\n\n' + src);
     return out;
   });
 }
